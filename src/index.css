@@ -1,0 +1,87 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --bg: #f8f9f6;
+  --panel: white;
+  --ink: #192f2a;
+  --soft: #636f6b;
+  --line: #e3e9e4;
+  --green: #216550;
+  --tint: #e2efe8;
+  --serif: 'Songti SC', 'STSong', 'SimSun', serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12201e;
+  --panel: #202e2c;
+  --ink: #ecf4ee;
+  --soft: #b2c2bc;
+  --line: #364844;
+  --green: #83d4b2;
+  --tint: #2a4940;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.65 'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  padding: 0;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ee975b;
+  outline-offset: 2px;
+}
+.ant-app {
+  color: var(--ink);
+  font-size: 15px;
+}
+.ant-app a {
+  color: var(--green);
+  text-decoration: none;
+}
+.ant-app a:hover {
+  color: var(--green);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: 30px;
+  line-height: 1.4;
+  margin: 12px 0 20px;
+}
+h2 {
+  font-size: 23px;
+  margin: 28px 0 16px;
+}
+h3 {
+  font-size: 19px;
+}
+p,
+small {
+  color: var(--soft);
+}
+img {
+  display: block;
+  max-width: 100%;
+}
