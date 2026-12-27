@@ -1,6 +1,6 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react';
 import {
-  HashRouter,
+  BrowserRouter,
   Routes,
   Route,
   Link,
@@ -10,7 +10,18 @@ import {
   Navigate,
   Outlet,
 } from 'react-router-dom';
-import { App as AntApp, Button, ConfigProvider, Dropdown, Input, Spin, theme } from 'antd';
+import {
+  App as AntApp,
+  Alert,
+  Avatar,
+  FloatButton,
+  Button,
+  ConfigProvider,
+  Dropdown,
+  Input,
+  Spin,
+  theme,
+} from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import {
   MoonOutlined,
@@ -21,6 +32,7 @@ import {
   LogoutOutlined,
 } from '@ant-design/icons';
 import { BlogProvider, useBlog } from './store';
+import { online } from './api/blogApi';
 import Home from './pages/Home';
 import { Detail, Missing, Profile, Auth } from './pages/Account';
 import './App.css';
@@ -54,14 +66,15 @@ function Header({ dark, toggle }) {
         <nav>
           <NavLink to="/">首页</NavLink>
           <NavLink to="/archive">归档</NavLink>
-          <NavLink to="/me">我的</NavLink>
+          <NavLink to="/about">我的</NavLink>
         </nav>
         <form
           className="search"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            navigate(text.trim() ? '/?q=' + encodeURIComponent(text.trim()) : '/');
+            const home = user ? '/' : '/browse';
+            navigate(text.trim() ? home + '?q=' + encodeURIComponent(text.trim()) : home);
           }}
         >
           <Input
@@ -72,7 +85,7 @@ function Header({ dark, toggle }) {
             }
             value={text}
             allowClear
-            onClear={() => navigate('/')}
+            onClear={() => navigate(user ? '/' : '/browse')}
             onChange={(e) => setText(e.target.value)}
             placeholder="搜索文章…"
             aria-label="搜索文章"
@@ -93,17 +106,20 @@ function Header({ dark, toggle }) {
             trigger={['click']}
             menu={{
               items: [
-                { key: 'me', icon: <UserOutlined />, label: '个人中心' },
+                { key: 'me', icon: <UserOutlined />, label: '个人主页' },
                 { key: 'exit', icon: <LogoutOutlined />, label: '退出登录' },
               ],
               onClick: ({ key }) => {
-                if (key === 'me') navigate('/me');
-                else if (save({ session: null })) navigate('/');
+                if (key === 'me') navigate('/about');
+                else if (save({ session: null })) navigate('/auth');
               },
             }}
           >
-            <button className="avatar" title={user.name}>
-              {user.name[0]}
+            <button className="account" aria-label={'欢迎，' + user.id} title={user.id}>
+              <Avatar src={user.avatar} size={31}>
+                {user.name[0]}
+              </Avatar>
+              <span className="greeting">欢迎，{user.id}</span>
             </button>
           </Dropdown>
         ) : (
@@ -116,7 +132,7 @@ function Header({ dark, toggle }) {
                 : { from: location.pathname + location.search }
             }
           >
-            登录
+            登录<span className="registerLabel"> / 注册</span>
           </Link>
         )}
       </div>
@@ -124,12 +140,27 @@ function Header({ dark, toggle }) {
   );
 }
 function Pages() {
+  const { user, loading, offline } = useBlog();
   const location = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname, location.search]);
+  if (loading)
+    return (
+      <div className="center">
+        <Spin /> 正在读取博客数据…
+      </div>
+    );
   return (
     <main className="wrap" key={location.pathname}>
+      {offline && (
+        <Alert
+          type="warning"
+          showIcon
+          title="云端暂时不可用，当前只读显示缓存或示例文章"
+          action={<Button onClick={() => window.location.reload()}>重试</Button>}
+        />
+      )}
       <Suspense
         fallback={
           <div className="center">
@@ -138,15 +169,28 @@ function Pages() {
         }
       >
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route
+            path="/"
+            element={
+              user ? (
+                <Home />
+              ) : location.search ? (
+                <Navigate replace to={'/browse' + location.search} />
+              ) : (
+                <Auth />
+              )
+            }
+          />
+          <Route path="/browse" element={<Home />} />
+          <Route path="/about" element={<Profile />} />
+          <Route path="*" element={<Missing />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/post/:id" element={<Detail />} />
           <Route element={<PrivateRoute />}>
             <Route path="/archive" element={<Archive />} />
-            <Route path="/me" element={<Profile />} />
+            <Route path="/me" element={<Navigate to="/about" replace />} />
             <Route path="/write" element={<Editor />} />
             <Route path="/edit/:id" element={<Editor />} />
-            <Route path="*" element={<Missing />} />
           </Route>
         </Routes>
       </Suspense>
@@ -174,15 +218,17 @@ export default function App() {
       }}
     >
       <AntApp>
-        <HashRouter>
+        <BrowserRouter basename={new URL(document.baseURI).pathname.replace(/\/$/, '') || '/'}>
           <BlogProvider>
             <Header dark={dark} toggle={() => setDark(!dark)} />
             <Pages />
+            <FloatButton.BackTop tooltip="返回顶部" visibilityHeight={260} />
             <footer className="wrap">
-              山野来信 © {new Date().getFullYear()} <span>记录山川，也记录日常</span>
+              山野来信 © {new Date().getFullYear()}{' '}
+              <span>{online ? '云端演示 · 仅填写虚拟资料' : '本地演示 · 数据只保存在本机'}</span>
             </footer>
           </BlogProvider>
-        </HashRouter>
+        </BrowserRouter>
       </AntApp>
     </ConfigProvider>
   );

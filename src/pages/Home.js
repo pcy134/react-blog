@@ -13,7 +13,7 @@ import { useBlog, plain } from '../store';
 
 function Featured({ items }) {
   const [slide, setSlide] = useState(0);
-  const post = items[slide];
+  const post = items[slide % items.length];
   const step = (n) => setSlide((slide + n + items.length) % items.length);
   return (
     <section
@@ -73,7 +73,15 @@ export function PostCard({ post }) {
       >
         <h3>{post.title}</h3>
         <p>{post.summary}</p>
+        <div className="postTags">
+          {post.tags.map((t) => (
+            <span key={t}>#{t}</span>
+          ))}
+        </div>
         <Meta post={post} />
+        <span className="moreLink">
+          阅读全文 <ArrowRightOutlined />
+        </span>
       </Card>
     </Link>
   );
@@ -93,9 +101,12 @@ export default function Home() {
     next.delete('page');
     if (value) next.set(key, value);
     else next.delete(key);
+
     update(next, { replace: true });
   }
-  const items = ['4', '2', '3'].map((id) => posts.find((p) => p.id === id)).filter(Boolean);
+  const items = ['4', '2', '3']
+    .map((id) => posts.find((p) => (p.seedKey || p.id) === id))
+    .filter(Boolean);
   const list = posts.filter(
     (p) =>
       (!cat || p.category === cat) &&

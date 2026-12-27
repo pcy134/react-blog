@@ -2,6 +2,11 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <script>
+      const base = document.createElement('base');
+      base.href = location.hostname === 'pcy134.github.io' ? '/react-blog/' : '/';
+      document.head.appendChild(base);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#226451" />
     <meta name="description" content="山野来信，关于旅行、摄影、生活与技术的中文博客。" />

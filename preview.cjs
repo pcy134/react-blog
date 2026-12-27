@@ -16,7 +16,9 @@ const mime = {
 http
   .createServer((req, res) => {
     const name = req.url.split('?')[0];
-    const file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+    let file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+    if (file.startsWith(root + path.sep) && !path.extname(file))
+      file = path.join(root, 'index.html');
     if (
       !file.startsWith(root + path.sep) ||
       !fs.statSync(file, { throwIfNoEntry: false })?.isFile()
@@ -31,4 +33,3 @@ http
     fs.createReadStream(file).pipe(res);
   })
   .listen(4174, '127.0.0.1', () => console.log('http://127.0.0.1:4174/'));
-

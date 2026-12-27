@@ -768,3 +768,180 @@ footer {
     background: linear-gradient(#fcf0d9 0%, #fcf0d9dd 37%, transparent 73%);
   }
 }
+.account,
+.profileName,
+.postTags {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.account {
+  color: var(--green);
+  white-space: nowrap;
+}
+.greeting {
+  max-width: 134px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profileName {
+  flex-wrap: wrap;
+}
+.profile .bio {
+  white-space: pre-wrap;
+  line-height: 1.9;
+}
+.profile p {
+  overflow-wrap: anywhere;
+}
+.profile .tools {
+  margin-top: 18px;
+}
+.postTags {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 15px;
+}
+.postTags span,
+.month .entry .postTags span {
+  font-size: 13px;
+  color: var(--green);
+  background: var(--tint);
+  border-radius: 6px;
+  padding: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.moreLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+.month {
+  border-left: 2px solid var(--line);
+  padding: 0 0 4px 24px;
+  position: relative;
+}
+.month:before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+  background: var(--green);
+  border: 3px solid var(--tint);
+  border-radius: 50%;
+}
+.month .entry {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px 22px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.month .entry:hover {
+  border-color: var(--green);
+}
+.month .postTags {
+  margin: 8px 0 0;
+}
+.month strong {
+  font-size: 17px;
+  color: var(--ink);
+}
+article .tags {
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.guest {
+  display: block;
+  text-align: center;
+  padding: 14px;
+}
+.auth .ant-segmented {
+  margin-bottom: 16px;
+}
+.markdownInput {
+  font:
+    15px/1.75 Consolas,
+    monospace;
+}
+.format {
+  margin: 16px 0;
+}
+.live {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+.live > h3 {
+  font-size: 15px;
+  color: var(--green);
+  padding-bottom: 8px;
+}
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.markdown table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.markdown td,
+.markdown th {
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+}
+.markdown th {
+  background: var(--tint);
+}
+.markdown img {
+  border-radius: 10px;
+}
+.markdown pre {
+  overflow: auto;
+}
+.notice {
+  margin: 10px 0 15px;
+  font-size: 14px;
+}
+@media (max-width: 1120px) {
+  .greeting,
+  .registerLabel {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .profileName {
+    font-size: 23px;
+  }
+  .month {
+    padding-left: 14px;
+  }
+  .month .entry {
+    padding: 14px;
+  }
+  .profile {
+    padding: 18px;
+  }
+  .form {
+    padding: 20px;
+  }
+  .ant-modal .fields {
+    gap: 0;
+  }
+  .month h2 {
+    font-size: 19px;
+  }
+  .format {
+    gap: 6px;
+  }
+  .format small {
+    width: 100%;
+  }
+}

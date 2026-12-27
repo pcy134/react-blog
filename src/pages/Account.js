@@ -1,8 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation, useParams, Navigate } from 'react-router-dom';
-import { Form, Input, Button, Modal, Popconfirm, Result, Tag, Empty } from 'antd';
+import {
+  Avatar,
+  Segmented,
+  Form,
+  Input,
+  Button,
+  Modal,
+  Popconfirm,
+  Result,
+  Tag,
+  Empty,
+} from 'antd';
 import { ArrowLeftOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
-import { allowed, clean, useBlog } from '../store';
+import { fetchUsers, writeUser, online } from '../api/blogApi';
+import ArticleBody from '../components/ArticleBody';
+import { accounts, allowed, useBlog } from '../store';
 import { Meta } from './Home';
 
 export function Missing({ denied = false }) {
@@ -31,32 +44,51 @@ async function derive(password, salt) {
 export function Auth() {
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { user, users, save, message } = useBlog();
+  const { user, users, save, message, offline } = useBlog();
   const location = useLocation();
-  if (user) return <Navigate to={location.state?.from || '/'} replace />;
+  if (user)
+    return (
+      <Navigate
+        to={location.state?.from?.startsWith('/browse') ? '/' : location.state?.from || '/'}
+        replace
+      />
+    );
   async function submit({ id, password }) {
-    const found = users.find((u) => u.id === id);
     setBusy(true);
     try {
-      let next = users;
+      let next = online && !offline ? await fetchUsers() : users;
+      const found = next.find((u) => u.id === id);
       if (register) {
         if (found) return message.error('该用户名已注册');
         const salt = crypto.randomUUID();
-        next = [
-          ...users,
-          { id, name: id, role: 'author', salt, hash: await derive(password, salt) },
-        ];
+        if (offline) return message.error('请联网后再注册');
+        const newUser = {
+          id,
+          name: id,
+          avatar: 'https://pcy134.github.io/react-blog/hill.webp',
+          role: 'author',
+          salt,
+          hash: await derive(password, salt),
+        };
+        next = [...next, online ? await writeUser(newUser) : newUser];
       } else if (
         !found ||
-        (found.salt ? (await derive(password, found.salt)) !== found.hash : password !== 'blog1234')
+        (found.salt
+          ? (await derive(password, found.salt)) !== found.hash
+          : !['reader', 'admin'].includes(id) || password !== 'blog1234')
       ) {
         return message.error('用户名或密码错误');
       }
-      if (save({ users: next, session: id })) {
+      if (
+        save({
+          users: accounts(next),
+          session: id,
+        })
+      ) {
         message.success(register ? '注册成功，已登录' : '欢迎回来');
       }
     } catch {
-      message.error('请通过 localhost 或 HTTPS 打开博客后重试');
+      message.error('认证未完成，请检查接口连接和 HTTPS 环境');
     } finally {
       setBusy(false);
     }
@@ -65,11 +97,18 @@ export function Auth() {
     <section className="auth panel">
       <div className="art" style={{ backgroundImage: 'url(hill.webp)' }} />
       <div className="form">
+        <Segmented
+          block
+          value={register ? '注册' : '登录'}
+          options={['登录', '注册']}
+          disabled={busy}
+          onChange={(v) => setRegister(v === '注册')}
+        />
         <h1>{register ? '加入山野来信' : '欢迎回来'}</h1>
         <p>
           {register
-            ? '用一个新账号开始记录。请勿使用真实密码。'
-            : '登录后即可写文章、查看归档和管理个人资料。'}
+            ? '公开演示接口会保存账号、密码派生值和资料。仅使用虚拟资料及一次性测试密码。'
+            : '登录后可发布文章、查看归档和管理个人资料。'}
         </p>
         <Form key={String(register)} layout="vertical" onFinish={submit} requiredMark={false}>
           <Form.Item
@@ -78,12 +117,12 @@ export function Auth() {
             rules={[
               {
                 required: true,
-                pattern: /^[a-zA-Z0-9_]{3,18}$/,
-                message: '请输入 3–18 位字母、数字或下划线',
+                pattern: /^[\u4e00-\u9fa5a-zA-Z0-9_]{3,18}$/,
+                message: '请输入 3–18 位汉字、字母、数字或下划线',
               },
             ]}
           >
-            <Input autoComplete="username" placeholder="3–18 位字母、数字或下划线" />
+            <Input autoComplete="username" placeholder="3–18 位汉字、字母、数字或下划线" />
           </Form.Item>
           <Form.Item
             name="password"
@@ -91,14 +130,14 @@ export function Auth() {
             rules={[
               {
                 required: true,
-                pattern: /^(?=.*[A-Za-z])(?=.*\d)\S{6,32}$/,
-                message: '请输入 6–32 位密码，包含字母和数字，无空格',
+                pattern: /^\S{6,64}$/,
+                message: '请输入 6–64 位不含空格的密码',
               },
             ]}
           >
             <Input.Password
               autoComplete={register ? 'new-password' : 'current-password'}
-              placeholder="6–32 位，包含字母和数字"
+              placeholder="至少 6 位"
             />
           </Form.Item>
           {register && (
@@ -123,9 +162,9 @@ export function Auth() {
             {register ? '注册并登录' : '登录'}
           </Button>
         </Form>
-        <Button block type="link" disabled={busy} onClick={() => setRegister(!register)}>
-          {register ? '已有账号？去登录' : '没有账号？立即注册'}
-        </Button>
+        <Link to="/browse" className="guest">
+          游客浏览文章
+        </Link>
         {!register && (
           <small>
             演示账号 reader（作者）或 admin（管理员）
@@ -150,8 +189,8 @@ function Actions({ post, detail }) {
         title="确认删除这篇文章？"
         description="删除后无法恢复。"
         okText="删除"
-        onConfirm={() => {
-          if (remove(post) && detail) navigate('/', { replace: true });
+        onConfirm={async () => {
+          if ((await remove(post)) && detail) navigate('/', { replace: true });
         }}
       >
         <Button icon={<DeleteOutlined />} danger>
@@ -163,21 +202,19 @@ function Actions({ post, detail }) {
 }
 export function Detail() {
   const { id } = useParams();
-  const { posts } = useBlog();
-  const post = posts.find((p) => p.id === id);
+  const { posts, user } = useBlog();
+  const post = posts.find((p) => p.id === id) || posts.find((p) => p.seedKey === id);
   if (!post) return <Missing />;
   return (
     <article className="panel paper">
       <div className="row">
-        <Link to="/">
+        <Link to={user ? '/' : '/browse'}>
           <ArrowLeftOutlined /> 首页
         </Link>
         <Actions post={post} detail />
       </div>
       <h1>{post.title}</h1>
       <Meta post={post} />
-      <img className="banner" src={post.cover + '.webp'} alt="" />
-      <div className="prose" dangerouslySetInnerHTML={{ __html: clean(post.content) }} />
       <div className="tags">
         <Link to={'/?cat=' + encodeURIComponent(post.category)}>{post.category}</Link>
         {post.tags.map((t) => (
@@ -186,23 +223,35 @@ export function Detail() {
           </Link>
         ))}
       </div>
+      <img className="banner" src={post.cover + '.webp'} alt="" />
+      <ArticleBody content={post.content} format={post.format} />
     </article>
   );
 }
 export function Profile() {
-  const { user, users, author, posts, save, message } = useBlog();
+  const { user, author, posts, updateProfile, message } = useBlog();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!user)
+    return (
+      <section className="panel narrow profile">
+        <Avatar size={80}>访</Avatar>
+        <h1>未设置昵称</h1>
+        <p>登录后可查看个人资料和管理文章。</p>
+        <Button disabled>编辑个人信息</Button>　
+        <Link to="/auth" state={{ from: '/about' }}>
+          登录 / 注册
+        </Link>
+      </section>
+    );
   const mine = posts.filter((p) => p.author === user.id);
   const show = all && user.role === 'admin' ? posts : mine;
-  function update(fields) {
-    if (
-      save({
-        users: users.map((u) =>
-          u.id === user.id ? { ...u, ...fields, name: fields.name.trim() } : u,
-        ),
-      })
-    ) {
+  async function update(fields) {
+    setBusy(true);
+    const saved = await updateProfile({ ...fields, name: fields.name.trim() });
+    setBusy(false);
+    if (saved) {
       setOpen(false);
       message.success('资料已保存');
     }
@@ -211,18 +260,34 @@ export function Profile() {
     <div className="narrow">
       <section className="panel profile">
         <div className="row">
-          <h1>
+          <h1 className="profileName">
+            <Avatar size={72} src={user.avatar}>
+              {user.name[0]}
+            </Avatar>
             {user.name} <Tag>{user.role === 'admin' ? '管理员' : '作者'}</Tag>
           </h1>
-          <Button onClick={() => setOpen(true)}>编辑资料</Button>
+          <Button onClick={() => setOpen(true)}>编辑个人信息</Button>
         </div>
         <p>
           @{user.id}　{user.email}
         </p>
         <p>{user.intro || '还没有填写简介'}</p>
-        {[user.tech, user.hobbies].filter(Boolean).map((value, i) => (
-          <Tag key={i}>{value}</Tag>
-        ))}
+        <p className="bio">{user.details}</p>
+        <p>技术栈　{user.tech || '暂无'}</p>
+        <p>兴趣爱好　{user.hobbies || '暂无'}</p>
+        <div className="tools">
+          {[
+            ['github', 'GitHub'],
+            ['linkedin', 'LinkedIn'],
+            ['personalHomepage', '个人主页'],
+          ].map(([key, label]) =>
+            /^https?:\/\//i.test(user[key]) ? (
+              <a key={key} href={user[key]} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            ) : null,
+          )}
+        </div>
       </section>
       <div className="row">
         <h2>
@@ -249,12 +314,23 @@ export function Profile() {
         open={open}
         destroyOnHidden
         footer={null}
-        title="编辑个人资料"
+        title="编辑个人信息"
         onCancel={() => setOpen(false)}
       >
         <Form layout="vertical" initialValues={user} onFinish={update}>
+          <p>公开演示项目，请仅使用虚拟资料及示例邮箱。</p>
           <Form.Item
-            label="昵称"
+            label="头像 URL"
+            name="avatar"
+            rules={[
+              { required: true, message: '请填写头像 URL' },
+              { type: 'url', pattern: /^https:\/\//i, message: '请使用 HTTPS 图片地址' },
+            ]}
+          >
+            <Input placeholder="https://example.com/avatar.png" />
+          </Form.Item>
+          <Form.Item
+            label="姓名（昵称）"
             name="name"
             rules={[{ required: true, whitespace: true, message: '请填写昵称' }]}
           >
@@ -263,12 +339,26 @@ export function Profile() {
           <Form.Item
             label="邮箱"
             name="email"
-            rules={[{ type: 'email', message: '请填写有效邮箱' }]}
+            rules={[
+              { required: true, message: '请填写邮箱' },
+              { type: 'email', message: '请填写有效邮箱' },
+            ]}
           >
             <Input maxLength={80} />
           </Form.Item>
-          <Form.Item label="个人简介" name="intro">
+          <Form.Item
+            label="个人简介"
+            name="intro"
+            rules={[{ required: true, whitespace: true, message: '请填写个人简介' }]}
+          >
             <Input.TextArea maxLength={160} />
+          </Form.Item>
+          <Form.Item
+            label="详细介绍"
+            name="details"
+            rules={[{ required: true, whitespace: true, message: '请填写详细介绍' }]}
+          >
+            <Input.TextArea rows={3} maxLength={600} />
           </Form.Item>
           <Form.Item label="技术栈" name="tech">
             <Input maxLength={50} />
@@ -276,9 +366,32 @@ export function Profile() {
           <Form.Item label="兴趣爱好" name="hobbies">
             <Input maxLength={50} />
           </Form.Item>
-          <Button htmlType="submit" type="primary">
-            保存资料
-          </Button>
+          {[
+            ['github', 'GitHub 链接'],
+            ['linkedin', 'LinkedIn 链接'],
+            ['personalHomepage', '个人主页链接'],
+          ].map(([name, label]) => (
+            <Form.Item
+              key={name}
+              name={name}
+              label={label}
+              rules={[
+                {
+                  type: 'url',
+                  pattern: /^https?:\/\//i,
+                  message: '请输入有效的 http 或 https 链接',
+                },
+              ]}
+            >
+              <Input maxLength={300} />
+            </Form.Item>
+          ))}
+          <div className="actions">
+            <Button onClick={() => setOpen(false)}>取消</Button>
+            <Button htmlType="submit" type="primary" loading={busy}>
+              保存资料
+            </Button>
+          </div>
         </Form>
       </Modal>
     </div>

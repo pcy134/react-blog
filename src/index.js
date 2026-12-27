@@ -4,6 +4,14 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+// 兼容旧版已分享的哈希链接。
+if (window.location.hash.startsWith('#/')) {
+  window.history.replaceState(
+    null,
+    '',
+    new URL(window.location.hash.slice(2), document.baseURI).href,
+  );
+}
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>

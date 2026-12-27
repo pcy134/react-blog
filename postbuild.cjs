@@ -1,8 +1,31 @@
 // 对生产构建生成离线清单，包含按需加载的编辑器和统计页。
 const fs = require('fs');
+// GitHub Pages 的项目站点没有服务端 rewrite，预生成可直接刷新的页面入口。
+if (process.env.PAGES_BUILD === '1') {
+  fs.copyFileSync('build/index.html', 'build/404.html');
+  fs.writeFileSync('build/.nojekyll', '');
+  for (const path of [
+    'about',
+    'me',
+    'archive',
+    'auth',
+    'write',
+    'browse',
+    ...JSON.parse(process.env.POST_IDS || '[51,52,53,54,55,56,57,58,59]').map((id) => 'post/' + id),
+  ]) {
+    if (!/^[\w-]+(\/[\w-]+)?$/.test(path)) throw Error('Invalid page path');
+    fs.mkdirSync('build/' + path, { recursive: true });
+    fs.copyFileSync('build/index.html', 'build/' + path + '/index.html');
+  }
+}
 const files = fs
   .readdirSync('build', { recursive: true })
-  .filter((f) => fs.statSync('build/' + f).isFile() && !/\.map$|\.txt$|^sw\.js$/.test(f))
+  .filter(
+    (f) =>
+      fs.statSync('build/' + f).isFile() &&
+      !/^(?:\.nojekyll|_redirects|404.html)$/.test(f) &&
+      !/\.map$|\.txt$|^sw\.js$/.test(f),
+  )
   .map((f) => './' + f.replaceAll('\\', '/'));
 fs.writeFileSync(
   'build/sw.js',

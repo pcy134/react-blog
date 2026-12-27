@@ -10,14 +10,14 @@ export const covers = {
 };
 export const users = [
   {
-    id: 'admin',
+    id: 'admin', avatar:'https://pcy134.github.io/react-blog/hill.webp',details:'喜欢在山间徒步，也会记录前端开发中的问题和思路。',tech:'React、JavaScript',hobbies:'旅行、编程',
     name: '林野',
     intro: '走山路，写代码，也写生活。',
     email: 'lin@example.com',
     role: 'admin',
   },
   {
-    id: 'reader',
+    id: 'reader',avatar:'https://pcy134.github.io/react-blog/sea.webp',details:'带着相机散步，在日常的光线中寻找城市的另一面。',tech:'摄影、排版',hobbies:'写信、散步',
     name: '南枝',
     intro: '在城市里收集光线与声音。',
     email: 'nan@example.com',
@@ -156,6 +156,7 @@ export const posts = entries.map(
     title,
     tags: tags.split(' '),
     summary,
+    format:"html",
     content:
       '<p>' +
       start +
@@ -165,3 +166,18 @@ export const posts = entries.map(
       paragraphs.map((p) => '<p>' + p + '</p>').join(''),
   }),
 );
+
+// 一篇原生 Markdown 示例，用来展示 GFM 表格、列表与代码块。
+const nightPost = posts.find(p=>p.id==='5');
+nightPost.format='markdown';
+nightPost.content=[
+  '晚上在列车上读博客时，白底弹窗突然亮了起来。我才发现，正文已经切到了深色，弹窗却还保留着默认颜色。',
+  '## 把选择交给共同的父组件',
+  '我让根组件只保存一个 **dark** 状态。按钮、正文与弹窗都读取这个选择，避免三个地方分别记录颜色。',
+  '~~~jsx\nconst [dark, setDark] = useState(\n  () => localStorage.getItem("letters-theme") === "dark"\n);\n~~~',
+  '## 哪一层负责什么',
+  '| 位置 | 职责 |\n| --- | --- |\n| ConfigProvider | 切换组件库主题 |\n| CSS 变量 | 设置正文和背景颜色 |\n| localStorage | 在刷新后恢复选择 |',
+  '## 检查夜读效果',
+  '1. 点击月亮，观察文章和菜单。\n2. 打开资料弹窗，检查文字对比度。\n3. 刷新页面，确认主题选择仍然生效。',
+  '第二天早上，我又切回浅色。这次，弹窗和正文一起变亮了。'
+].join('\n\n');

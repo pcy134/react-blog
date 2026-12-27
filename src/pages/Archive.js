@@ -49,14 +49,21 @@ export default function Archive() {
         </ResponsiveContainer>
       </div>
       {months.map((month) => (
-        <div key={month}>
+        <div className="month" key={month}>
           <h2>
             {month.replace('-', ' 年 ')} 月 · {groups[month].length} 篇
           </h2>
           {groups[month].map((p) => (
             <Link key={p.id} className="entry row" to={'/post/' + p.id}>
-              <span>{p.title}</span>
-              <small>{p.date.slice(5, 10)}</small>
+              <div>
+                <strong>{p.title}</strong>
+                <div className="postTags">
+                  {p.tags.map((t) => (
+                    <span key={t}>#{t}</span>
+                  ))}
+                </div>
+              </div>
+              <small>{p.date.slice(0, 10)}</small>
             </Link>
           ))}
         </div>
