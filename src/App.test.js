@@ -27,3 +27,7 @@ test('正文保留排版并移除脚本和事件属性', () => {
   expect(plain(html)).toBe('山野来信');
 });
 jest.mock('antd', () => ({}));
+
+test('管理员也不能从前端删除外部只读文章', () => {
+  expect(allowed(users[0], { ...posts[1], readOnly: true })).toBe(false);
+});

@@ -1,3 +1,4 @@
+import { readPosts } from './blogApi';
 import {
   createPost,
   fetchPosts,
@@ -62,4 +63,17 @@ test('写入失败和无效响应不能判作成功', async () => {
   await expect(createPost(posts[1])).rejects.toThrow('503');
   response({});
   await expect(createPost(posts[1])).rejects.toThrow();
+});
+
+test('兼容手动录入的有效文章，隔离默认样例、损坏记录和其他项目', () => {
+  const rows = readPosts([
+    { id: '88', name: '默认' },
+    posts[0],
+    { blog: 'other', ...posts[1] },
+    { blog: scope, title: '缺少正文' },
+    null,
+    { ...posts[2], blog: scope },
+  ]);
+  expect(rows.map((p) => p.id)).toEqual(['1', '3']);
+  expect(rows.map((p) => p.readOnly)).toEqual([true, false]);
 });

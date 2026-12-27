@@ -7,7 +7,7 @@ import moment from 'moment';
 import { allowed, clean, plain, useBlog } from '../store';
 import { categories, covers } from '../api/mockData';
 import ArticleBody from '../components/ArticleBody';
-import { Missing } from './Account';
+import { Missing } from './NotFound';
 
 function RichText({ value, onChange }) {
   const editor = useEditor({

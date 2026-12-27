@@ -1,42 +1,16 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react';
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Link,
-  NavLink,
-  useLocation,
-  useNavigate,
-  Navigate,
-  Outlet,
-} from 'react-router-dom';
-import {
-  App as AntApp,
-  Alert,
-  Avatar,
-  FloatButton,
-  Button,
-  ConfigProvider,
-  Dropdown,
-  Input,
-  Spin,
-  theme,
-} from 'antd';
+import { useEffect, useState, lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
+import { App as AntApp, Alert, FloatButton, Button, ConfigProvider, Spin, theme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
-import {
-  MoonOutlined,
-  SunOutlined,
-  EditOutlined,
-  SearchOutlined,
-  UserOutlined,
-  LogoutOutlined,
-} from '@ant-design/icons';
+import Header from './components/Header';
+import Footer from './components/Footer';
 import { BlogProvider, useBlog } from './store';
-import { online } from './api/blogApi';
 import Home from './pages/Home';
-import { Detail, Missing, Profile, Auth } from './pages/Account';
+import { Profile } from './pages/Account';
+import { Auth } from './pages/Auth';
+import { Detail } from './pages/PostDetail';
+import { Missing } from './pages/NotFound';
 import './App.css';
-
 const Editor = lazy(() => import('./pages/Editor'));
 const Archive = lazy(() => import('./pages/Archive'));
 
@@ -47,96 +21,6 @@ function PrivateRoute() {
     <Outlet />
   ) : (
     <Navigate replace to="/auth" state={{ from: location.pathname + location.search }} />
-  );
-}
-function Header({ dark, toggle }) {
-  const { user, save } = useBlog();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const query = new URLSearchParams(location.search).get('q') || '';
-  const [text, setText] = useState(query);
-  useEffect(() => setText(query), [query, location.key]);
-  return (
-    <header className="top">
-      <div className="wrap bar">
-        <Link to="/" className="brand">
-          <img src="mountain.svg" alt="" />
-          山野来信
-        </Link>
-        <nav>
-          <NavLink to="/">首页</NavLink>
-          <NavLink to="/archive">归档</NavLink>
-          <NavLink to="/about">我的</NavLink>
-        </nav>
-        <form
-          className="search"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const home = user ? '/' : '/browse';
-            navigate(text.trim() ? home + '?q=' + encodeURIComponent(text.trim()) : home);
-          }}
-        >
-          <Input
-            prefix={
-              <button aria-label="搜索" type="submit">
-                <SearchOutlined />
-              </button>
-            }
-            value={text}
-            allowClear
-            onClear={() => navigate(user ? '/' : '/browse')}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="搜索文章…"
-            aria-label="搜索文章"
-          />
-        </form>
-        <Button
-          type="text"
-          shape="circle"
-          title={dark ? '浅色模式' : '深色模式'}
-          icon={dark ? <SunOutlined /> : <MoonOutlined />}
-          onClick={toggle}
-        />
-        <Button type="primary" icon={<EditOutlined />} onClick={() => navigate('/write')}>
-          写文章
-        </Button>
-        {user ? (
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: [
-                { key: 'me', icon: <UserOutlined />, label: '个人主页' },
-                { key: 'exit', icon: <LogoutOutlined />, label: '退出登录' },
-              ],
-              onClick: ({ key }) => {
-                if (key === 'me') navigate('/about');
-                else if (save({ session: null })) navigate('/auth');
-              },
-            }}
-          >
-            <button className="account" aria-label={'欢迎，' + user.id} title={user.id}>
-              <Avatar src={user.avatar} size={31}>
-                {user.name[0]}
-              </Avatar>
-              <span className="greeting">欢迎，{user.id}</span>
-            </button>
-          </Dropdown>
-        ) : (
-          <Link
-            className="login"
-            to="/auth"
-            state={
-              location.pathname === '/auth'
-                ? location.state
-                : { from: location.pathname + location.search }
-            }
-          >
-            登录<span className="registerLabel"> / 注册</span>
-          </Link>
-        )}
-      </div>
-    </header>
   );
 }
 function Pages() {
@@ -223,10 +107,7 @@ export default function App() {
             <Header dark={dark} toggle={() => setDark(!dark)} />
             <Pages />
             <FloatButton.BackTop tooltip="返回顶部" visibilityHeight={260} />
-            <footer className="wrap">
-              山野来信 © {new Date().getFullYear()}{' '}
-              <span>{online ? '云端演示 · 仅填写虚拟资料' : '本地演示 · 数据只保存在本机'}</span>
-            </footer>
+            <Footer />
           </BlogProvider>
         </BrowserRouter>
       </AntApp>

@@ -945,3 +945,13 @@ article .tags {
     width: 100%;
   }
 }
+.month {
+  margin-top: 26px;
+}
+.month summary {
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+.month summary::marker {
+  color: var(--green);
+}

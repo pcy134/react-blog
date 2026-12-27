@@ -102,8 +102,21 @@ function parseUser(item) {
     role: 'author',
   };
 }
-export const fetchPosts = async () =>
-  (await request(POST_PATH)).filter((r) => r.blog === scope).map(parsePost);
+// 兼容教师在控制台手工填写的文章。无标记的有效文章只供阅读，
+// 不显示默认生成的样例，也不允许通过页面改写外部记录。
+export function readPosts(rows) {
+  return rows.flatMap((row) => {
+    if (!row || (row.blog && row.blog !== scope)) return [];
+    try {
+      const post = parsePost(row);
+      if (![post.title, post.content, post.author].every((s) => s.trim())) return [];
+      return [{ ...post, readOnly: row.blog !== scope }];
+    } catch {
+      return [];
+    }
+  });
+}
+export const fetchPosts = async () => readPosts(await request(POST_PATH));
 export const fetchUsers = async () =>
   (await request(USER_PATH)).filter((r) => r.blog === scope).map(parseUser);
 export const createPost = async (fields) =>

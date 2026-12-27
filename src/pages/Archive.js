@@ -49,10 +49,12 @@ export default function Archive() {
         </ResponsiveContainer>
       </div>
       {months.map((month) => (
-        <div className="month" key={month}>
-          <h2>
-            {month.replace('-', ' 年 ')} 月 · {groups[month].length} 篇
-          </h2>
+        <details open className="month" key={month}>
+          <summary>
+            <h2 style={{ display: 'inline' }}>
+              {month.replace('-', ' 年 ')} 月 · {groups[month].length} 篇
+            </h2>
+          </summary>
           {groups[month].map((p) => (
             <Link key={p.id} className="entry row" to={'/post/' + p.id}>
               <div>
@@ -66,7 +68,7 @@ export default function Archive() {
               <small>{p.date.slice(0, 10)}</small>
             </Link>
           ))}
-        </div>
+        </details>
       ))}
       {!list.length && <Empty description="还没有归档文章" />}
     </section>

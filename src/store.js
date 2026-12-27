@@ -50,13 +50,21 @@ function load() {
   };
 }
 export const allowed = (user, post) =>
-  Boolean(user && post && (user.id === post.author || user.role === 'admin'));
+  Boolean(user && post && !post.readOnly && (user.id === post.author || user.role === 'admin'));
 const Blog = createContext(null);
 export const useBlog = () => useContext(Blog);
 const sortPosts = (list) => [...list].sort((a, b) => b.date.localeCompare(a.date));
 // 示例用户的管理权限只来自应用内的演示配置，不采信接口返回的 role。
 export function accounts(remote) {
   return remote.map((u) => ({ ...u, role: u.id === 'admin' ? 'admin' : 'author' }));
+}
+// 云端认证数据只在登录时使用，避免写入浏览器长期缓存。
+function cache(next) {
+  if (!api.online) return JSON.stringify(next);
+  return JSON.stringify({
+    ...next,
+    users: next.users.map(({ hash, salt, ...profile }) => profile),
+  });
 }
 export function BlogProvider({ children }) {
   const { message } = App.useApp();
@@ -68,7 +76,7 @@ export function BlogProvider({ children }) {
   function save(change) {
     const next = { ...state.current, ...change };
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(key, cache(next));
     } catch {
       message.warning('当前浏览器无法更新本地缓存');
       if (!api.online) return false;
@@ -88,7 +96,7 @@ export function BlogProvider({ children }) {
         state.current = next;
         setData(next);
         try {
-          localStorage.setItem(key, JSON.stringify(next));
+          localStorage.setItem(key, cache(next));
         } catch {}
       })
       .catch(() => {

@@ -1,12 +1,12 @@
+import { PostCard } from '../components/PostCard';
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, Empty, Pagination, Select, Tag } from 'antd';
+import { Button, Empty, Pagination, Select, Tag } from 'antd';
 import {
   ArrowRightOutlined,
   LeftOutlined,
   RightOutlined,
   SlidersOutlined,
-  ClockCircleOutlined,
 } from '@ant-design/icons';
 import { categories } from '../api/mockData';
 import { useBlog, plain } from '../store';
@@ -43,47 +43,6 @@ function Featured({ items }) {
         </div>
       )}
     </section>
-  );
-}
-export function Meta({ post }) {
-  const { author } = useBlog();
-  return (
-    <div className="meta">
-      <span className={'avatar ' + (post.author === 'reader' ? 'apricot' : '')}>
-        {author(post.author)[0]}
-      </span>
-      {author(post.author)} <i /> {post.date.slice(0, 10).replaceAll('-', '.')}{' '}
-      <span className="time">
-        <ClockCircleOutlined /> {Math.max(1, Math.ceil(plain(post.content).length / 300))} 分钟
-      </span>
-    </div>
-  );
-}
-export function PostCard({ post }) {
-  return (
-    <Link to={'/post/' + post.id} className="post">
-      <Card
-        hoverable
-        cover={
-          <div className="cover">
-            <img alt="" src={post.cover + '.webp'} />
-            <b>{post.category}</b>
-          </div>
-        }
-      >
-        <h3>{post.title}</h3>
-        <p>{post.summary}</p>
-        <div className="postTags">
-          {post.tags.map((t) => (
-            <span key={t}>#{t}</span>
-          ))}
-        </div>
-        <Meta post={post} />
-        <span className="moreLink">
-          阅读全文 <ArrowRightOutlined />
-        </span>
-      </Card>
-    </Link>
   );
 }
 const options = (values) => [...new Set(values)].map((value) => ({ value, label: value }));
