@@ -2,6 +2,11 @@
 const fs = require('fs');
 // GitHub Pages 的项目站点没有服务端 rewrite，预生成可直接刷新的页面入口。
 if (process.env.PAGES_BUILD === '1') {
+  // 在浏览器预读样式和脚本前指定项目根目录，保证嵌套页面的资源路径正确。
+  const html = fs.readFileSync('build/index.html', 'utf8');
+  const result = html.replace(/<base href="\/"\s*\/?>/, '<base href="/react-blog/">');
+  if (!result.includes('<base href="/react-blog/">')) throw Error('缺少站点根目录');
+  fs.writeFileSync('build/index.html', result);
   fs.copyFileSync('build/index.html', 'build/404.html');
   fs.writeFileSync('build/.nojekyll', '');
   for (const path of [
